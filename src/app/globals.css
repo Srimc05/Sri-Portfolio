@@ -361,16 +361,86 @@
   }
 }
 
-/* Preloader logo: drawn with CSS so it animates from first paint, before any JS has loaded */
-@keyframes intro-draw { to { stroke-dashoffset: 0; } }
-@keyframes intro-fill { to { fill: #18181b; } }
-@keyframes intro-pop { to { transform: scale(1); } }
-.intro-word {
-  animation:
-    intro-draw 0.7s cubic-bezier(0.65, 0, 0.35, 1) 0.05s forwards,
-    intro-fill 0.3s ease-out 0.62s forwards;
+/*
+ * Preloader sentence ("focus text"). Pure CSS, so it plays from the first paint, before any JS:
+ * each word comes into focus in turn (--i = its index) under a corner-bracket frame that slides in
+ * from the left and out to the right, so the frame reads as gliding along the line; the word then
+ * drifts back out of focus. At --resolve every word sharpens and one frame opens out around the
+ * whole sentence. Preloader.tsx only lifts the curtain once these animations have finished.
+ */
+.intro-text {
+  --step: 0.21s;
+  --start: 0.25s;
+  --resolve: calc(var(--start) + 8 * var(--step) + 0.05s);
+  /* four corner brackets, drawn with gradients so any element can wear them */
+  --bracket-c: var(--color-subtle);
+  --bracket:
+    linear-gradient(var(--bracket-c), var(--bracket-c)) top left / 9px 1.5px,
+    linear-gradient(var(--bracket-c), var(--bracket-c)) top left / 1.5px 9px,
+    linear-gradient(var(--bracket-c), var(--bracket-c)) top right / 9px 1.5px,
+    linear-gradient(var(--bracket-c), var(--bracket-c)) top right / 1.5px 9px,
+    linear-gradient(var(--bracket-c), var(--bracket-c)) bottom left / 9px 1.5px,
+    linear-gradient(var(--bracket-c), var(--bracket-c)) bottom left / 1.5px 9px,
+    linear-gradient(var(--bracket-c), var(--bracket-c)) bottom right / 9px 1.5px,
+    linear-gradient(var(--bracket-c), var(--bracket-c)) bottom right / 1.5px 9px;
 }
-.intro-dot { animation: intro-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) 0.72s forwards; }
+.intro-w {
+  --at: calc(var(--start) + var(--i) * var(--step));
+  position: relative;
+  display: inline-block;
+  opacity: 0.22;
+  filter: blur(7px);
+  animation:
+    intro-focus 0.62s ease-out var(--at) both,
+    intro-sharp 0.45s ease-out var(--resolve) forwards;
+}
+.intro-w::after {
+  content: "";
+  position: absolute;
+  inset: -3px -7px;
+  background: var(--bracket);
+  background-repeat: no-repeat;
+  opacity: 0;
+  animation: intro-bracket 0.46s cubic-bezier(0.22, 1, 0.36, 1) var(--at) both;
+}
+/* the last word keeps its focus and frame until the whole sentence resolves */
+.intro-w-last { animation: intro-focus-in 0.3s ease-out var(--at) both, intro-sharp 0.45s ease-out var(--resolve) forwards; }
+.intro-w-last::after {
+  animation:
+    intro-bracket-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) var(--at) both,
+    intro-fade-out 0.25s ease-in var(--resolve) forwards;
+}
+/* the frame around the whole sentence */
+.intro-text::after {
+  content: "";
+  position: absolute;
+  inset: -10px -18px;
+  background: var(--bracket);
+  background-repeat: no-repeat;
+  opacity: 0;
+  animation: intro-frame-all 0.6s cubic-bezier(0.16, 1, 0.3, 1) var(--resolve) forwards;
+}
+@keyframes intro-focus {
+  0% { opacity: 0.22; filter: blur(7px); }
+  28%, 62% { opacity: 1; filter: blur(0); }
+  100% { opacity: 0.22; filter: blur(7px); }
+}
+@keyframes intro-focus-in { to { opacity: 1; filter: blur(0); } }
+@keyframes intro-sharp { to { opacity: 1; filter: blur(0); } }
+@keyframes intro-bracket {
+  0% { opacity: 0; transform: translateX(-38%) scaleX(0.82); }
+  32%, 66% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateX(34%) scaleX(0.86); }
+}
+@keyframes intro-bracket-in {
+  from { opacity: 0; transform: translateX(-38%) scaleX(0.82); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes intro-fade-out { to { opacity: 0; } }
+@keyframes intro-frame-all {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
 
 /* Preloader: never shown on repeat visits (class set pre-paint), reduced motion, or without JS */
 html.intro-skip .intro-overlay { display: none; }
