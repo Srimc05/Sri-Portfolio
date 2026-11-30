@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowUp } from "lucide-react";
 import { useRef } from "react";
 import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import Image from "next/image";
@@ -116,11 +117,12 @@ export function FinalCta() {
           <RevealText mode="fade" delay={0.15} className="mx-auto mt-5 max-w-[38ch] text-[17px] leading-[1.6] text-muted md:text-[19px]">
             Tell me what you&apos;re building. You&apos;ll get a clear plan, a fixed price and a first preview within the week.
           </RevealText>
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-x-7 gap-y-6">
             <WhatsAppButton />
-            <Button asChild variant="secondary" size="lg" className="rounded-full px-6">
+            <Button asChild>
               <a href="#work">
                 See my work
+                <ArrowUp aria-hidden data-nudge="up" className="size-4" />
               </a>
             </Button>
           </div>

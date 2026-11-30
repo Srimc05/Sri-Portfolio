@@ -4,9 +4,10 @@ import { whatsappUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { Button as StatefulButton } from "@/components/ui/stateful-button";
 import { useChat } from "@/components/chat/Chat";
+import { buttonVariants } from "@/components/ui/button";
 
 /**
- * The site's primary call to action: Aceternity's Stateful Button in its green pill.
+ * The site's primary call to action: Aceternity's Stateful Button, dressed as the brutal button in green.
  * Click → spinner → check mark → WhatsApp opens with a ready-made message.
  * Falls back to the on-site chat if no WhatsApp number is set in site.ts.
  */
@@ -29,10 +30,11 @@ export function WhatsAppButton({ className, label = "Chat on WhatsApp" }: { clas
           }, 800),
         )
       }
-      className={cn("h-[52px] px-6 text-[18px] md:text-[20px]", className)}
+      // the site's frame button on WhatsApp green; the Stateful Button's pill, ring, padding and min width are switched off
+      className={cn(buttonVariants({ variant: "whatsapp" }), "min-w-0 rounded-none px-6 py-0 font-semibold text-ink ring-offset-0 hover:ring-0", className)}
     >
-      <span className="flex items-center gap-2.5">
-        <WhatsAppIcon />
+      <span className="flex items-center gap-2">
+        <WhatsAppIcon className="size-4" />
         {label}
       </span>
     </StatefulButton>

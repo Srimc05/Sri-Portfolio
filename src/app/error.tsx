@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { RotateCcw } from "lucide-react";
 import { PageFrame } from "@/components/layout/PageFrame";
+import { Button } from "@/components/ui/button";
 
 /**
  * Route error boundary. If a client-side exception slips through, visitors get this panel
@@ -24,15 +25,12 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
           </h1>
           <p className="mt-3 text-[17px] leading-[1.6] text-muted">It&apos;s on my side, not yours. Try again, or head back home.</p>
           <div className="mt-8 flex justify-center gap-3">
-            <button
-              onClick={reset}
-              className="inline-flex h-12 items-center gap-2 rounded-[12px] bg-gradient-to-b from-brand-2 to-brand-600 px-5 font-medium text-white shadow-btn-primary"
-            >
+            <Button onClick={reset}>
               <RotateCcw className="size-4" /> Try again
-            </button>
-            <a href="/" className="inline-flex h-12 items-center rounded-[12px] border-[1.5px] border-neutral-300 bg-white px-5 font-medium text-ink">
-              Home
-            </a>
+            </Button>
+            <Button asChild>
+              <a href="/">Home</a>
+            </Button>
           </div>
         </div>
       </main>

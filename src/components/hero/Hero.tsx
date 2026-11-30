@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { gsap, ScrollTrigger, SplitText, useGSAP, prefersReducedMotion } from "@/lib/gsap";
@@ -38,6 +39,25 @@ const SCENE: React.CSSProperties = {
   top: "calc(var(--ridge) - 0.288 * 0.5625 * var(--iw))",
 };
 
+/**
+ * Whether this device should run the live cloud shader: a hardware GPU (not SwiftShader, llvmpipe
+ * or Microsoft's basic renderer, which draw on the CPU) and no data-saver.
+ */
+function canRunCloudShader() {
+  try {
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+    if (nav.connection?.saveData) return false;
+    const gl = document.createElement("canvas").getContext("webgl");
+    if (!gl) return false;
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
+  } catch {
+    return false;
+  }
+}
+
 /** Live-sky colours, matched to the photo's sky so the peaks sit in it naturally. */
 const SKY_TOP = "#7aaccb";
 const SKY_BOTTOM = "#cfe5f0";
@@ -65,7 +85,7 @@ export function Hero() {
     // the line types in once the headline has mostly come into focus, so the two don't compete
     let t: ReturnType<typeof setTimeout> | undefined;
     const off = onIntroDone(() => {
-      t = setTimeout(() => setIntroDone(true), prefersReducedMotion() ? 0 : 1300);
+      t = setTimeout(() => setIntroDone(true), prefersReducedMotion() ? 0 : 800);
     });
     return () => {
       off();
@@ -73,15 +93,35 @@ export function Hero() {
     };
   }, []);
 
-  // The cloud shader renders every frame, so it only exists while the hero is on screen.
-  const [skyLive, setSkyLive] = useState(false);
+  // The cloud shader redraws the whole sky every frame, so it must never compete with loading:
+  // it is allowed only after the intro, once the browser is idle, and only on real GPUs (the photo
+  // sky stays for software rendering and data-saver). After that it runs only while the hero is on screen.
+  const [skyAllowed, setSkyAllowed] = useState(false);
+  const [heroVisible, setHeroVisible] = useState(true);
+  useEffect(() => {
+    let idle: number | undefined;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const off = onIntroDone(() => {
+      t = setTimeout(() => {
+        const go = () => canRunCloudShader() && setSkyAllowed(true);
+        if ("requestIdleCallback" in window) idle = window.requestIdleCallback(go, { timeout: 3000 });
+        else go();
+      }, 1600); // after the headline has come into focus
+    });
+    return () => {
+      off();
+      clearTimeout(t);
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+    };
+  }, []);
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const io = new IntersectionObserver(([entry]) => setSkyLive(entry.isIntersecting));
+    const io = new IntersectionObserver(([entry]) => setHeroVisible(entry.isIntersecting));
     io.observe(el);
     return () => io.disconnect();
   }, []);
+  const skyLive = skyAllowed && heroVisible;
 
   useGSAP(
     (_ctx, contextSafe) => {
@@ -156,7 +196,7 @@ export function Hero() {
         gsap.fromTo(
           reveals,
           { autoAlpha: 0, y: 16, filter: "blur(8px)" },
-          { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 0.9, stagger: 0.12, delay: 1.2, clearProps: "filter" },
+          { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 0.8, stagger: 0.12, delay: 0.6, clearProps: "filter" },
         );
 
         // Image/fonts can shift layout after first paint; keep trigger positions accurate
@@ -193,7 +233,10 @@ export function Hero() {
               Overscanned by 24px so the pointer parallax never shows an edge. */}
           {skyLive && (
             <div className="absolute -inset-6 animate-[sky-in_1.8s_ease-out_both]">
-              <CloudShader className="min-h-0" speed={0.8} count={6} skyTopColor={SKY_TOP} skyBottomColor={SKY_BOTTOM} cloudColor="#fdfcf9" />
+              {/* drawn at half size and scaled up 2×: a quarter of the pixels, and soft clouds look the same */}
+              <div className="absolute top-0 left-0 h-1/2 w-1/2 origin-top-left scale-200">
+                <CloudShader className="min-h-0" speed={0.8} count={6} skyTopColor={SKY_TOP} skyBottomColor={SKY_BOTTOM} cloudColor="#fdfcf9" />
+              </div>
             </div>
           )}
         </div>
@@ -246,11 +289,14 @@ export function Hero() {
       {/* ---------- buttons, on the snow ---------- */}
       {/* the bottom margin always clears the floating toolbar */}
       <div data-depth="cta" className="relative z-[4] mt-auto mb-[clamp(112px,13cqh,150px)] pt-6">
-        <div data-hero-reveal className="flex flex-wrap items-center justify-center gap-4 md:gap-5">
+        <div data-hero-reveal className="flex flex-wrap items-center justify-center gap-x-7 gap-y-6">
           {/* Aceternity Stateful Button in its original green pill: spinner -> check -> WhatsApp opens */}
           <WhatsAppButton />
-          <Button asChild variant="secondary" size="lg" className="rounded-full px-6">
-            <a href="#services">Explore services</a>
+          <Button asChild>
+            <a href="#services">
+              Explore services
+              <ArrowDown aria-hidden data-nudge="down" className="size-4" />
+            </a>
           </Button>
         </div>
       </div>

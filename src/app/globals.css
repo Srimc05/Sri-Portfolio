@@ -369,8 +369,8 @@
  * whole sentence. Preloader.tsx only lifts the curtain once these animations have finished.
  */
 .intro-text {
-  --step: 0.21s;
-  --start: 0.25s;
+  --step: 0.13s;
+  --start: 0.15s;
   --resolve: calc(var(--start) + 8 * var(--step) + 0.05s);
   /* four corner brackets, drawn with gradients so any element can wear them */
   --bracket-c: var(--color-subtle);
@@ -391,7 +391,7 @@
   opacity: 0.22;
   filter: blur(7px);
   animation:
-    intro-focus 0.62s ease-out var(--at) both,
+    intro-focus 0.46s ease-out var(--at) both,
     intro-sharp 0.45s ease-out var(--resolve) forwards;
 }
 .intro-w::after {
@@ -401,7 +401,7 @@
   background: var(--bracket);
   background-repeat: no-repeat;
   opacity: 0;
-  animation: intro-bracket 0.46s cubic-bezier(0.22, 1, 0.36, 1) var(--at) both;
+  animation: intro-bracket 0.36s cubic-bezier(0.22, 1, 0.36, 1) var(--at) both;
 }
 /* the last word keeps its focus and frame until the whole sentence resolves */
 .intro-w-last { animation: intro-focus-in 0.3s ease-out var(--at) both, intro-sharp 0.45s ease-out var(--resolve) forwards; }
@@ -418,7 +418,7 @@
   background: var(--bracket);
   background-repeat: no-repeat;
   opacity: 0;
-  animation: intro-frame-all 0.6s cubic-bezier(0.16, 1, 0.3, 1) var(--resolve) forwards;
+  animation: intro-frame-all 0.5s cubic-bezier(0.16, 1, 0.3, 1) var(--resolve) forwards;
 }
 @keyframes intro-focus {
   0% { opacity: 0.22; filter: blur(7px); }
@@ -520,4 +520,58 @@ html.intro-skip .intro-overlay { display: none; }
 @keyframes sky-in {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+/*
+ * Buttons: a selected frame, as in Figma. Square white box, 2px ink border, a hard solid
+ * drop shadow and four square selection handles on the corners (they fill violet on hover and
+ * keyboard focus, like a Figma selection). Bold sans label in normal case.
+ * The button itself never moves; only its arrow nudges.
+ */
+.btn-frame {
+  --ink: var(--color-ink);
+  --handle: #fff;
+  position: relative;
+  isolation: isolate;
+  height: 50px;
+  padding-inline: 1.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  box-shadow: 6px 6px 0 var(--ink);
+  transition: background-color 0.2s ease;
+}
+/* the four selection handles: a 10px ink square with a 7px fill, centred on each corner */
+.btn-frame::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--handle), var(--handle)) left 1.5px top 1.5px / 7px 7px,
+    linear-gradient(var(--handle), var(--handle)) right 1.5px top 1.5px / 7px 7px,
+    linear-gradient(var(--handle), var(--handle)) left 1.5px bottom 1.5px / 7px 7px,
+    linear-gradient(var(--handle), var(--handle)) right 1.5px bottom 1.5px / 7px 7px,
+    linear-gradient(var(--ink), var(--ink)) left top / 10px 10px,
+    linear-gradient(var(--ink), var(--ink)) right top / 10px 10px,
+    linear-gradient(var(--ink), var(--ink)) left bottom / 10px 10px,
+    linear-gradient(var(--ink), var(--ink)) right bottom / 10px 10px;
+  background-repeat: no-repeat;
+}
+.btn-frame:hover,
+.btn-frame:focus-visible,
+.btn-frame:active { --handle: var(--color-brand); }
+.btn-frame:focus-visible { outline: none; }
+.btn-frame [data-nudge] { transition: transform 0.4s var(--ease-out-expo); }
+.btn-frame:hover [data-nudge="up-right"] { transform: translate(2px, -2px); }
+.btn-frame:hover [data-nudge="down"] { transform: translateY(2px); }
+.btn-frame:hover [data-nudge="up"] { transform: translateY(-2px); }
+@media (max-width: 767px) {
+  .btn-frame { height: 48px; padding-inline: 1.25rem; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-frame [data-nudge] { transition: none; }
 }

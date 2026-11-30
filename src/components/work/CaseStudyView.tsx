@@ -107,10 +107,10 @@ export function CaseStudyView({ study, next }: { study: CaseStudy; next?: CaseSt
 
           {study.liveUrl && (
             <div className="mt-7">
-              <Button asChild size="lg" className="gap-2 rounded-full pr-5 pl-6">
+              <Button asChild>
                 <a href={study.liveUrl} target="_blank" rel="noopener noreferrer" data-cursor="Open">
                   Visit live site
-                  <ArrowUpRight aria-hidden className="size-4" />
+                  <ArrowUpRight aria-hidden data-nudge="up-right" className="size-4" />
                   <span className="sr-only">(opens in a new tab)</span>
                 </a>
               </Button>
@@ -294,13 +294,19 @@ export function CaseStudyView({ study, next }: { study: CaseStudy; next?: CaseSt
               </span>
             </Link>
           )}
-          <div className="flex min-h-[220px] flex-col justify-between rounded-card bg-ink p-7 text-white">
-            <span className="text-[13px] font-medium text-white/50">Have a project like this?</span>
+          {/* light card so the brutal button's black border and shadow read; one compact row when it's on its own */}
+          <div
+            className={cn(
+              "flex flex-col gap-5 rounded-card bg-card p-7 ring-1 ring-white/60",
+              hasNext ? "min-h-[220px] justify-between" : "sm:flex-row sm:items-center sm:justify-between md:px-10",
+            )}
+          >
             <div>
-              <p className="text-[clamp(1.6rem,2.6vw,2.2rem)] leading-[1.15] font-semibold tracking-heading">Let&apos;s build yours.</p>
-              <div className="mt-5">
-                <WhatsAppButton />
-              </div>
+              <span className="text-[13px] font-medium text-subtle">Have a project like this?</span>
+              <p className="mt-1 text-[clamp(1.6rem,2.6vw,2.2rem)] leading-[1.15] font-semibold tracking-heading text-ink">Let&apos;s build yours.</p>
+            </div>
+            <div className={cn(hasNext ? "" : "shrink-0")}>
+              <WhatsAppButton />
             </div>
           </div>
         </div>

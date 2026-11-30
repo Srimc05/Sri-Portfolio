@@ -8,7 +8,7 @@ import { finishIntro, INTRO_SEEN_KEY } from "@/lib/intro";
 const WORDS = ["Hi,", "I’m", "Sri.", "I", "design", "websites", "people", "trust."];
 
 /** Pause on the resolved sentence before the curtain lifts. */
-const HOLD_MS = 320;
+const HOLD_MS = 180;
 
 /**
  * First-visit intro, in the style of the "focus text" reference: the sentence sits blurred and
