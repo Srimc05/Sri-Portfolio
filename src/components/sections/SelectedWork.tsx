@@ -1,34 +1,14 @@
-"use client";
-
-import { useRef } from "react";
-import { gsap, useGSAP, prefersReducedMotion } from "@/lib/gsap";
 import { publishedCaseStudies } from "@/content/work";
 import { RevealText } from "@/components/ui/reveal-text";
 import { WorkCard } from "@/components/work/WorkCard";
+import { ScrollStagger } from "@/components/ui/scroll-stagger";
 
 /**
  * Selected Work. Driven entirely by src/content/work.ts: the first project gets the wide
  * featured card, the rest sit two per row. Looks right with 1 project or 6.
  */
 export function SelectedWork() {
-  const grid = useRef<HTMLDivElement>(null);
   const [featured, ...rest] = publishedCaseStudies();
-
-  useGSAP(
-    () => {
-      if (prefersReducedMotion()) return;
-      gsap.from(gsap.utils.toArray<HTMLElement>("[data-work]"), {
-        autoAlpha: 0,
-        y: 56,
-        duration: 0.9,
-        stagger: 0.1,
-        ease: "power3.out",
-        clearProps: "transform,opacity,visibility",
-        scrollTrigger: { trigger: grid.current, start: "top 82%", once: true },
-      });
-    },
-    { scope: grid },
-  );
 
   if (!featured) return null;
 
@@ -47,7 +27,7 @@ export function SelectedWork() {
             Real client work, live and linked.
           </RevealText>
 
-          <div ref={grid} className="mt-12 grid grid-cols-1 gap-4 md:mt-14 md:grid-cols-2 md:gap-5">
+          <ScrollStagger item="[data-work]" from={{ y: 56 }} stagger={0.1} className="mt-12 grid grid-cols-1 gap-4 md:mt-14 md:grid-cols-2 md:gap-5">
             <div data-work className="md:col-span-2">
               <WorkCard study={featured} featured />
             </div>
@@ -56,7 +36,7 @@ export function SelectedWork() {
                 <WorkCard study={s} />
               </div>
             ))}
-          </div>
+          </ScrollStagger>
         </div>
       </div>
     </section>

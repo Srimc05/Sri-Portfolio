@@ -14,7 +14,7 @@ import { MultiplayerCursor } from "./parts/MultiplayerCursor";
  * A faux Figma file. Sri's cursor glides in on a curve, clicks the "Pricing" frame
  * (selection box, handles and size badge pop in, layer highlights), drags the corner handle,
  * overshoots and snaps to the "About" frame's bottom edge (red smart guide), then deselects
- * and the frame eases back. Meanwhile a client cursor ("Alex") idles over the Home frame,
+ * and the frame eases back. Meanwhile a client cursor ("Tyler Durden") idles over the Home frame,
  * and a device window shows an AirPods battery UI whose bars charge in a loop.
  *
  * Authored on a fixed 660×470 canvas (scaled by ScaleToFit). Loops pause off-screen.
@@ -26,7 +26,7 @@ const H = 470;
 
 // Brand + Figma UI colours
 const SRI = "#5b14ff";
-const ALEX = "#14ae5c";
+const TYLER = "#14ae5c";
 const FIGMA_BLUE = "#0d99ff";
 const FIGMA_RED = "#f24822";
 
@@ -55,7 +55,7 @@ const BATTERY = [
 export function FigmaCanvas({ className }: { className?: string }) {
   const root = useRef<HTMLDivElement>(null);
   const sri = useRef<HTMLDivElement>(null);
-  const alex = useRef<HTMLDivElement>(null);
+  const tyler = useRef<HTMLDivElement>(null);
   const frameB = useRef<HTMLDivElement>(null);
   const badge = useRef<HTMLSpanElement>(null);
 
@@ -90,7 +90,7 @@ export function FigmaCanvas({ className }: { className?: string }) {
         gsap.set(labelB, { color: FIGMA_BLUE });
         gsap.set(layerB, { backgroundColor: "#e5f4ff", color: FIGMA_BLUE });
         gsap.set(sri.current, P.snap);
-        gsap.set(alex.current, { x: 205, y: 258 });
+        gsap.set(tyler.current, { x: 205, y: 258 });
         gsap.set(island, { width: 128, height: 26 });
         gsap.set(bars, { scaleX: (i: number) => BATTERY[i].value / 100 });
         pcts.forEach((el, i) => (el.textContent = `${BATTERY[i].value}%`));
@@ -100,7 +100,7 @@ export function FigmaCanvas({ className }: { className?: string }) {
 
       gsap.set(handles, { scale: 0 });
       gsap.set(sri.current, P.start);
-      gsap.set(alex.current, { x: 205, y: 258 });
+      gsap.set(tyler.current, { x: 205, y: 258 });
 
       /** Cursor click: arrow squish + ripple. */
       const press = () => {
@@ -157,8 +157,8 @@ export function FigmaCanvas({ className }: { className?: string }) {
         .to(sri.current, { ...P.start, duration: 1.1 }, "deselect+=0.4");
 
       // ---------- Client cursor idling over the Home frame ----------
-      const alexTl = gsap.timeline({ paused: true, repeat: -1, yoyo: true, defaults: { ease: "sine.inOut" } });
-      alexTl.to(alex.current, {
+      const tylerTl = gsap.timeline({ paused: true, repeat: -1, yoyo: true, defaults: { ease: "sine.inOut" } });
+      tylerTl.to(tyler.current, {
         duration: 5,
         motionPath: { path: [{ x: 205, y: 258 }, { x: 236, y: 300 }, { x: 196, y: 334 }, { x: 222, y: 276 }], curviness: 1.5 },
       });
@@ -181,7 +181,7 @@ export function FigmaCanvas({ className }: { className?: string }) {
         .to(island, { width: 56, height: 18, duration: 0.45, ease: "power3.inOut" }, "<0.1")
         .to(bars, { scaleX: 0, duration: 0.6, stagger: 0.05, ease: "power2.in" }, "<");
 
-      return playWhenVisible(root.current!, [tl, alexTl, deviceTl]);
+      return playWhenVisible(root.current!, [tl, tylerTl, deviceTl]);
     },
     { scope: root },
   );
@@ -256,7 +256,7 @@ export function FigmaCanvas({ className }: { className?: string }) {
               <div className="absolute top-2 right-2.5 flex items-center gap-1.5">
                 <div className="flex -space-x-1.5">
                   <Initial letter="S" color={SRI} />
-                  <Initial letter="A" color={ALEX} />
+                  <Initial letter="T" color={TYLER} />
                 </div>
                 <span className="rounded-[5px] px-2 py-[3px] text-[9px] font-semibold text-white" style={{ background: FIGMA_BLUE }}>
                   Share
@@ -443,7 +443,7 @@ export function FigmaCanvas({ className }: { className?: string }) {
           </div>
 
           {/* ================= Cursors (on top of everything) ================= */}
-          <MultiplayerCursor ref={alex} label="Alex · Client" color={ALEX} />
+          <MultiplayerCursor ref={tyler} label="Tyler Durden · Client" color={TYLER} />
           <MultiplayerCursor ref={sri} label={site.persona} color={SRI} />
         </div>
       </div>

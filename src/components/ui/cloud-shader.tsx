@@ -216,15 +216,15 @@ function parseHex(color: string): [number, number, number] {
   return [0.95, 0.95, 0.95];
 }
 
+// Deviation from the Aceternity source: the status is no longer read straight after compiling.
+// Reading COMPILE_STATUS / LINK_STATUS makes the browser wait for the driver, and on Windows
+// (ANGLE → Direct3D) this shader takes seconds to compile, freezing the whole page. The
+// program is checked once KHR_parallel_shader_compile says it's done (see the effect below).
 function compile(gl: WebGLRenderingContext, type: number, source: string) {
   const shader = gl.createShader(type);
   if (!shader) return null;
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader);
-    return null;
-  }
   return shader;
 }
 
@@ -265,6 +265,10 @@ export const CloudShader = ({
     });
     if (!gl) return;
 
+    // Deviation: hidden until the first frame is drawn (an undrawn canvas is black), then fades in.
+    canvas.style.opacity = "0";
+    canvas.style.transition = "opacity 1.6s ease-out";
+
     const vert = compile(gl, gl.VERTEX_SHADER, VERT);
     const frag = compile(gl, gl.FRAGMENT_SHADER, FRAG);
     if (!vert || !frag) return;
@@ -275,7 +279,24 @@ export const CloudShader = ({
     gl.attachShader(program, frag);
     gl.bindAttribLocation(program, 0, "a_pos");
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+
+    let frame = 0;
+    let running = true;
+    let teardown = () => {};
+    // compile in the background where supported: poll once a frame instead of blocking the page
+    const parallel = gl.getExtension("KHR_parallel_shader_compile");
+    const whenLinked = () => {
+      if (!running) return;
+      if (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) {
+        frame = requestAnimationFrame(whenLinked);
+        return;
+      }
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+      teardown = setup();
+    };
+    frame = requestAnimationFrame(whenLinked);
+
+    const setup = () => {
     gl.useProgram(program);
 
     const buffer = gl.createBuffer();
@@ -297,8 +318,6 @@ export const CloudShader = ({
       skyBottom: gl.getUniformLocation(program, "u_skyBottom"),
     };
 
-    let frame = 0;
-    let running = true;
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -336,16 +355,22 @@ export const CloudShader = ({
       gl.uniform3f(loc.skyTop, skyTop[0], skyTop[1], skyTop[2]);
       gl.uniform3f(loc.skyBottom, skyBottom[0], skyBottom[1], skyBottom[2]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (canvas.style.opacity === "0") canvas.style.opacity = "1";
       frame = requestAnimationFrame(draw);
     };
 
     frame = requestAnimationFrame(draw);
 
     return () => {
-      running = false;
-      cancelAnimationFrame(frame);
       observer.disconnect();
       gl.deleteBuffer(buffer);
+    };
+    };
+
+    return () => {
+      running = false;
+      cancelAnimationFrame(frame);
+      teardown();
       gl.deleteProgram(program);
       gl.deleteShader(vert);
       gl.deleteShader(frag);

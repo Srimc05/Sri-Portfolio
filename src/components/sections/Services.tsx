@@ -1,15 +1,9 @@
-"use client";
-
-import { useRef, type ReactNode } from "react";
-import { gsap, useGSAP, prefersReducedMotion } from "@/lib/gsap";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { RevealText } from "@/components/ui/reveal-text";
 import { LazyMount } from "@/components/ui/lazy-mount";
-import { BrowserMock } from "@/components/illustrations/BrowserMock";
-import { PhoneLockScreen3D } from "@/components/illustrations/PhoneLockScreen3D";
-import { KeyboardPrompt } from "@/components/illustrations/KeyboardPrompt";
-import { VideoCall } from "@/components/illustrations/VideoCall";
-import { GlobeAvatars, TimeZoneNote } from "@/components/illustrations/GlobeAvatars";
+import { ScrollStagger } from "@/components/ui/scroll-stagger";
+import { BrowserMock, PhoneLockScreen3D, KeyboardPrompt, VideoCall, GlobeAvatars } from "@/components/illustrations/lazy";
 
 type Service = {
   title: string;
@@ -54,24 +48,6 @@ const SERVICES: Service[] = [
  * title + one-liner below. Cards rise in with a stagger (no hover lift: they are not links).
  */
 export function Services() {
-  const grid = useRef<HTMLDivElement>(null);
-
-  useGSAP(
-    () => {
-      if (prefersReducedMotion()) return;
-      gsap.from(gsap.utils.toArray<HTMLElement>("[data-service]"), {
-        autoAlpha: 0,
-        y: 48,
-        duration: 0.9,
-        stagger: 0.08,
-        ease: "power3.out",
-        clearProps: "transform,opacity,visibility",
-        scrollTrigger: { trigger: grid.current, start: "top 82%", once: true },
-      });
-    },
-    { scope: grid },
-  );
-
   return (
     <section id="services" aria-labelledby="services-title" className="relative scroll-mt-24 dots-t bg-dotgrid">
       <div className="px-4 pt-20 pb-24 sm:px-8 md:px-10 md:pt-28 md:pb-32">
@@ -83,7 +59,7 @@ export function Services() {
           What I do
         </RevealText>
 
-        <div ref={grid} className="mx-auto mt-14 grid max-w-[1384px] grid-cols-1 gap-4 md:mt-16 md:grid-cols-2 md:gap-5">
+        <ScrollStagger item="[data-service]" className="mx-auto mt-14 grid max-w-[1384px] grid-cols-1 gap-4 md:mt-16 md:grid-cols-2 md:gap-5">
           {SERVICES.map((s) => (
             <article
               key={s.title}
@@ -118,8 +94,18 @@ export function Services() {
               )}
             </article>
           ))}
-        </div>
+        </ScrollStagger>
       </div>
     </section>
+  );
+}
+
+/** The note under the remote-first card (plain text, so it stays out of the globe's code). */
+function TimeZoneNote() {
+  return (
+    <p className="mt-10 flex max-w-[34ch] items-start gap-2.5 text-[15px] leading-[1.55] text-muted md:mt-14 md:text-[16px]">
+      <span aria-hidden className="mt-[7px] size-2 shrink-0 rounded-full bg-brand" />
+      Remote-first. I work with teams across time zones and keep daily overlap hours that suit you.
+    </p>
   );
 }

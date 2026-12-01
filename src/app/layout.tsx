@@ -4,7 +4,7 @@ import { site } from "@/lib/site";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
 import { FigmaToolbar } from "@/components/nav/FigmaToolbar";
 import { Preloader } from "@/components/intro/Preloader";
-import { CustomCursor } from "@/components/cursor/CustomCursor";
+import { CursorLoader } from "@/components/cursor/CursorLoader";
 import { INTRO_SEEN_KEY } from "@/lib/intro-key";
 import { ChatProvider } from "@/components/chat/Chat";
 import "./globals.css";
@@ -55,7 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <Preloader />
-        <CustomCursor />
+        <CursorLoader />
         <SmoothScroll>
           <ChatProvider>
             {children}

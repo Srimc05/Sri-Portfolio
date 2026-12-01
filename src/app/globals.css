@@ -36,6 +36,26 @@
   --color-card: #f3f4f8;
   --color-guide: #a1a1aa;
 
+  /*
+   * shadcn/ui colour tokens (neutral), for the shadcn primitives in components/ui. Only names the
+   * site didn't already use: `muted` stays the site's text grey, so pass a background class
+   * when a shadcn part would use `bg-muted` (e.g. AvatarFallback).
+   */
+  --color-background: #ffffff;
+  --color-foreground: var(--color-ink);
+  --color-card-foreground: var(--color-ink);
+  --color-muted-foreground: #71717a;
+  --color-primary: var(--color-ink);
+  --color-primary-foreground: #fafafa;
+  --color-secondary: #f4f4f5;
+  --color-secondary-foreground: var(--color-ink);
+  --color-accent: #f4f4f5;
+  --color-accent-foreground: var(--color-ink);
+  --color-border: var(--color-line);
+  --color-input: #e4e4e7;
+  --color-ring: var(--color-brand);
+  --color-destructive: #dc2626;
+
   /* Radii (8px grid) */
   --radius-btn: 14px;
   --radius-pill: 18px;
@@ -366,12 +386,22 @@
  * each word comes into focus in turn (--i = its index) under a corner-bracket frame that slides in
  * from the left and out to the right, so the frame reads as gliding along the line; the word then
  * drifts back out of focus. At --resolve every word sharpens and one frame opens out around the
- * whole sentence. Preloader.tsx only lifts the curtain once these animations have finished.
+ * whole sentence. At --intro-lift the curtain wipes up by itself (CSS too), so the page appears on
+ * time however long the JS takes; Preloader.tsx only syncs the hero's entrance to it.
  */
+:root {
+  --intro-step: 0.13s;
+  --intro-start: 0.15s;
+  --intro-resolve: calc(var(--intro-start) + 8 * var(--intro-step) + 0.05s);
+  /* the sentence frame opens (0.5s), a short hold, then the curtain lifts */
+  --intro-lift: calc(var(--intro-resolve) + 0.68s);
+}
+/* no curtain on repeat visits: the hero's CSS safety net (below) waits a moment for the JS first */
+html.intro-skip { --intro-lift: 1.6s; }
 .intro-text {
-  --step: 0.13s;
-  --start: 0.15s;
-  --resolve: calc(var(--start) + 8 * var(--step) + 0.05s);
+  --step: var(--intro-step);
+  --start: var(--intro-start);
+  --resolve: var(--intro-resolve);
   /* four corner brackets, drawn with gradients so any element can wear them */
   --bracket-c: var(--color-subtle);
   --bracket:
@@ -440,6 +470,39 @@
 @keyframes intro-frame-all {
   from { opacity: 0; transform: scale(0.94); }
   to { opacity: 1; transform: none; }
+}
+
+/*
+ * The curtain: slides up at --intro-lift, then stops catching clicks. It animates `transform`
+ * (not clip-path) so the compositor runs it smoothly even while the page's JS is still starting up;
+ * `visibility` is a separate animation so it doesn't stop the slide from being composited.
+ */
+.intro-overlay {
+  will-change: transform;
+  animation:
+    intro-lift 0.75s cubic-bezier(0.87, 0, 0.13, 1) var(--intro-lift) forwards,
+    intro-hide 0.01s linear calc(var(--intro-lift) + 0.75s) forwards;
+}
+@keyframes intro-lift { to { transform: translate3d(0, -100%, 0); } }
+@keyframes intro-hide { to { visibility: hidden; } }
+
+/*
+ * Hero safety net: its headline, sub-line and buttons wait (hidden) for GSAP to bring them in.
+ * If the JS hasn't started by the time the curtain lifts, CSS shows them anyway; the hero then
+ * keeps them as they are instead of replaying its entrance. `hero-js` (set by Hero.tsx) removes it.
+ */
+html:not(.hero-js) :is([data-hero-title], [data-hero-reveal], [data-hero-fallback]) {
+  animation: hero-fallback 0.5s ease-out var(--intro-lift) both;
+}
+html:not(.hero-js) [data-hero-title] [data-marker] {
+  animation: hero-fallback-marker 0.01s linear var(--intro-lift) both;
+}
+@keyframes hero-fallback {
+  from { visibility: hidden; opacity: 0; }
+  to { visibility: visible; opacity: 1; }
+}
+@keyframes hero-fallback-marker {
+  to { --marker: 1; color: #fff; }
 }
 
 /* Preloader: never shown on repeat visits (class set pre-paint), reduced motion, or without JS */
@@ -516,11 +579,6 @@ html.intro-skip .intro-overlay { display: none; }
   }
 }
 
-/* Hero: the live cloud sky fades in over the photo sky */
-@keyframes sky-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
 
 /*
  * Buttons: a selected frame, as in Figma. Square white box, 2px ink border, a hard solid
@@ -574,4 +632,9 @@ html.intro-skip .intro-overlay { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .btn-frame [data-nudge] { transition: none; }
+}
+
+/* Touch devices scroll natively (no Lenis): smooth #hash jumps, leaving a little room above the target */
+@media (hover: none), (pointer: coarse) {
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
 }

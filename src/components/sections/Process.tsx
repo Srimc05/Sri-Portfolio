@@ -1,23 +1,15 @@
-"use client";
-
-import { useRef, type ReactNode } from "react";
-import { gsap, useGSAP, prefersReducedMotion } from "@/lib/gsap";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { RevealText } from "@/components/ui/reveal-text";
 import { LazyMount } from "@/components/ui/lazy-mount";
-import { ParallaxHover } from "@/components/ui/parallax-hover";
-import { FigmaCanvas } from "@/components/illustrations/FigmaCanvas";
-import { SlackChat } from "@/components/illustrations/SlackChat";
-import { SliderCard } from "@/components/illustrations/SliderCard";
-import { UpdateFeed } from "@/components/illustrations/UpdateFeed";
+import { ScrollStagger } from "@/components/ui/scroll-stagger";
+import { FigmaCanvas, SlackChat, SliderCard, UpdateFeed } from "@/components/illustrations/lazy";
 
 type Step = {
   n: number;
   lead: string;
   rest: string;
   visual: ReactNode;
-  /** Interactive illustrations skip the hover drift so inputs stay put. */
-  interactive?: boolean;
   /** "fixed": panel has a set height (illustration fills it). "auto": panel grows with content (min = fixed height). */
   fit?: "fixed" | "auto";
 };
@@ -34,14 +26,12 @@ const STEPS: Step[] = [
     lead: "Development",
     rest: "in Next.js: fast by default, accessible, and easy to maintain.",
     visual: <SlackChat />,
-    interactive: true,
   },
   {
     n: 3,
     lead: "Microinteractions",
     rest: "that give feedback and guide attention, never just decoration.",
     visual: <SliderCard />,
-    interactive: true,
     fit: "auto",
   },
   {
@@ -60,27 +50,6 @@ const STEPS: Step[] = [
  * Panels tilt in (rotateX 12° → 0) with a stagger when the grid scrolls into view.
  */
 export function Process() {
-  const grid = useRef<HTMLDivElement>(null);
-
-  useGSAP(
-    () => {
-      if (prefersReducedMotion()) return;
-      gsap.from(gsap.utils.toArray<HTMLElement>("[data-panel]"), {
-        autoAlpha: 0,
-        y: 56,
-        rotateX: 12,
-        transformPerspective: 1200,
-        transformOrigin: "50% 0%",
-        duration: 0.9,
-        stagger: 0.08,
-        ease: "power3.out",
-        clearProps: "transform",
-        scrollTrigger: { trigger: grid.current, start: "top 82%", once: true },
-      });
-    },
-    { scope: grid },
-  );
-
   return (
     <section id="process" aria-labelledby="process-title" className="relative scroll-mt-24">
       <header className="px-4 pt-20 pb-14 sm:px-8 md:px-10 md:pt-28 md:pb-16">
@@ -100,7 +69,12 @@ export function Process() {
         </RevealText>
       </header>
 
-      <div ref={grid} className="grid grid-cols-1 md:grid-cols-2">
+      <ScrollStagger
+        item="[data-panel]"
+        from={{ y: 56, rotateX: 12, transformPerspective: 1200, transformOrigin: "50% 0%" }}
+        clearProps="transform"
+        className="grid grid-cols-1 md:grid-cols-2"
+      >
         {STEPS.map((s) => (
           <article key={s.n} data-panel className="group min-w-0 dots-t md:odd:dots-r">
             {/* illustration */}
@@ -110,15 +84,10 @@ export function Process() {
                 s.fit === "auto" ? "flex min-h-[clamp(320px,36vw,540px)]" : "h-[clamp(320px,36vw,540px)]",
               )}
             >
-              {s.interactive ? (
-                <div className="size-full p-5 sm:p-8 md:p-10">
-                  <LazyMount>{s.visual}</LazyMount>
-                </div>
-              ) : (
-                <ParallaxHover strength={8} className="size-full p-5 sm:p-8 md:p-10">
-                  <LazyMount>{s.visual}</LazyMount>
-                </ParallaxHover>
-              )}
+              {/* every panel stays put on hover: nothing on the page drifts under the cursor */}
+              <div className="size-full p-5 sm:p-8 md:p-10">
+                <LazyMount>{s.visual}</LazyMount>
+              </div>
             </div>
 
             {/* caption */}
@@ -132,7 +101,7 @@ export function Process() {
             </div>
           </article>
         ))}
-      </div>
+      </ScrollStagger>
     </section>
   );
 }

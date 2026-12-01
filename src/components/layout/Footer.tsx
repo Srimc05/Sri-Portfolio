@@ -1,18 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUp, ArrowUpRight, Check, Copy } from "lucide-react";
+import { ArrowUpRight, Check, Copy } from "lucide-react";
 import { gsap, useGSAP, prefersReducedMotion } from "@/lib/gsap";
-import { site, sectionHref, whatsappUrl } from "@/lib/site";
-import { useLenis } from "@/components/providers/SmoothScroll";
+import { site, whatsappUrl } from "@/lib/site";
 import { WhatsAppIcon } from "@/components/cta/WhatsAppButton";
 
 const SOCIAL_LABELS: Record<string, string> = { github: "GitHub", linkedin: "LinkedIn", instagram: "Instagram", x: "X (Twitter)" };
 
-const ICON = "size-[18px] shrink-0";
+const ICON = "size-5 shrink-0";
 
 /** Single-colour brand glyphs (inherit the link colour). */
 const SOCIAL_ICONS: Record<string, React.ReactNode> = {
@@ -55,13 +53,10 @@ const fade = (side: "left" | "right") => {
 /**
  * Footer: the email up top, then Michelangelo's two reaching hands (public domain, from the Sistine
  * Chapel fresco; the plaster was white-balanced away so they sit on the site's white) gliding together;
- * links, socials and time in one slim row.
+ * then the social icons and the copyright, centred.
  */
 export function Footer() {
-  const pathname = usePathname();
-  const lenis = useLenis();
   const [copied, setCopied] = useState(false);
-  const time = useLocalTime(site.timeZone);
   const band = useRef<HTMLDivElement>(null);
 
   const copy = async () => {
@@ -75,8 +70,6 @@ export function Footer() {
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   };
-
-  const toTop = () => (lenis ? lenis.scrollTo(0) : window.scrollTo({ top: 0, behavior: "smooth" }));
 
   // The hands drift together as the band scrolls up the screen.
   useGSAP(
@@ -151,48 +144,27 @@ export function Footer() {
         </div>
       </div>
 
-      {/* ---------- links ---------- */}
-      <div className="relative mx-auto mt-14 flex max-w-[1384px] flex-col gap-8 px-4 sm:px-8 md:mt-16 md:flex-row md:items-end md:justify-between md:px-10">
-        <nav aria-label="Footer">
-          <ul className="flex flex-wrap gap-x-6 gap-y-2">
-            {[...site.nav, { label: "Contact", href: "#contact" }].map((l) => (
-              <li key={l.label}>
-                <a href={sectionHref(l.href, pathname)} className="text-[15px] font-medium text-ink transition-colors hover:text-brand md:text-[16px]">
-                  {l.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <ul className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Elsewhere">
+      {/* ---------- socials (icons only) + copyright, centred ---------- */}
+      <div className="relative mx-auto mt-12 flex max-w-[1384px] flex-col items-center gap-6 px-4 pb-28 sm:px-8 md:mt-14 md:px-10 md:pb-32">
+        <ul className="flex items-center justify-center gap-3" aria-label="Elsewhere">
           {socials.map(([key, label, href]) => (
             <li key={key}>
               <a
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-[15px] font-medium text-ink transition-colors hover:text-brand md:text-[16px]"
+                aria-label={`${label} (opens in a new tab)`}
+                title={label}
+                className="grid size-11 place-items-center rounded-full text-ink ring-1 ring-line transition-colors hover:bg-ink hover:text-white hover:ring-ink focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
               >
-                {SOCIAL_ICONS[key] ?? <ArrowUpRight aria-hidden className="size-4" />}
-                {label}
-                <span className="sr-only">(opens in a new tab)</span>
+                {SOCIAL_ICONS[key] ?? <ArrowUpRight aria-hidden className="size-5" />}
               </a>
             </li>
           ))}
         </ul>
-      </div>
-
-      {/* ---------- bottom bar ---------- */}
-      <div className="relative mx-auto mt-8 flex max-w-[1384px] flex-wrap items-center justify-between gap-3 border-t border-line px-4 pt-6 pb-28 text-[13px] text-muted sm:px-8 md:px-10 md:pb-32">
-        <p>
+        <p className="text-center text-[13px] text-muted">
           © {new Date().getFullYear()} {site.name}. Designed &amp; built by {site.name}.
         </p>
-        <p className="tabular-nums">
-          Local time <span className="font-medium text-ink">{time ?? "--:--"}</span>
-        </p>
-        <button onClick={toTop} className="inline-flex items-center gap-1.5 font-medium text-ink transition-colors hover:text-brand">
-          Back to top <ArrowUp className="size-3.5" />
-        </button>
       </div>
 
       {/* toast */}
@@ -212,17 +184,4 @@ export function Footer() {
       </AnimatePresence>
     </footer>
   );
-}
-
-/** "9:41 PM IST": ticks every 15s, client-only to avoid hydration mismatch. */
-function useLocalTime(timeZone: string) {
-  const [time, setTime] = useState<string | null>(null);
-  useEffect(() => {
-    const fmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone, timeZoneName: "short" });
-    const tick = () => setTime(fmt.format(new Date()));
-    tick();
-    const id = setInterval(tick, 15_000);
-    return () => clearInterval(id);
-  }, [timeZone]);
-  return time;
 }

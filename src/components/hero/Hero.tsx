@@ -81,6 +81,8 @@ export function Hero() {
 
   // The word-by-word intro mounts when the preloader curtain lifts, so it isn't spent unseen.
   const [introDone, setIntroDone] = useState(false);
+  // true when CSS already showed the copy (the JS arrived after the curtain lifted): keep it still
+  const [staticCopy, setStaticCopy] = useState(false);
   useEffect(() => {
     // the line types in once the headline has mostly come into focus, so the two don't compete
     let t: ReturnType<typeof setTimeout> | undefined;
@@ -106,7 +108,7 @@ export function Hero() {
         const go = () => canRunCloudShader() && setSkyAllowed(true);
         if ("requestIdleCallback" in window) idle = window.requestIdleCallback(go, { timeout: 3000 });
         else go();
-      }, 1600); // after the headline has come into focus
+      }, 3200); // after the headline and sub-line have fully come into focus
     });
     return () => {
       off();
@@ -131,6 +133,20 @@ export function Hero() {
       const reveals = q("[data-hero-reveal]");
       const intro = q("[data-bg-intro]");
       const ken = q("[data-bg-ken]");
+
+      // Did the CSS safety net (globals.css, hero-fallback) already show the copy? Then the visitor
+      // has been reading it: keep it exactly as it is rather than hiding it to replay the entrance.
+      const shownByCss = [title, ...reveals].some((n) =>
+        n.getAnimations().some(
+          (a) => (a as CSSAnimation).animationName === "hero-fallback" && Number(a.currentTime ?? 0) >= Number(a.effect?.getTiming().delay ?? 0),
+        ),
+      );
+      document.documentElement.classList.add("hero-js"); // GSAP owns the copy from here on
+      if (shownByCss) {
+        gsap.set([title, ...reveals], { autoAlpha: 1 });
+        gsap.set(q("[data-marker]"), { "--marker": 1, color: "#fff" });
+        setStaticCopy(true);
+      }
 
       if (prefersReducedMotion()) {
         gsap.set([title, ...reveals], { autoAlpha: 1 });
@@ -180,7 +196,7 @@ export function Hero() {
         }
 
         // ---- Headline: the same "focus" reveal as every other heading, then the marker wipe
-        SplitText.create(title, {
+        if (!shownByCss) SplitText.create(title, {
           type: "words",
           wordsClass: "focus-word",
           autoSplit: true,
@@ -193,7 +209,7 @@ export function Hero() {
         });
 
         // ---- Buttons
-        gsap.fromTo(
+        if (!shownByCss) gsap.fromTo(
           reveals,
           { autoAlpha: 0, y: 16, filter: "blur(8px)" },
           { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 0.8, stagger: 0.12, delay: 0.6, clearProps: "filter" },
@@ -232,7 +248,7 @@ export function Hero() {
           {/* live clouds (Aceternity Cloud Shader) fade in over the photo sky once the page is interactive.
               Overscanned by 24px so the pointer parallax never shows an edge. */}
           {skyLive && (
-            <div className="absolute -inset-6 animate-[sky-in_1.8s_ease-out_both]">
+            <div className="absolute -inset-6">
               {/* drawn at half size and scaled up 2×: a quarter of the pixels, and soft clouds look the same */}
               <div className="absolute top-0 left-0 h-1/2 w-1/2 origin-top-left scale-200">
                 <CloudShader className="min-h-0" speed={0.8} count={6} skyTopColor={SKY_TOP} skyBottomColor={SKY_BOTTOM} cloudColor="#fdfcf9" />
@@ -262,11 +278,14 @@ export function Hero() {
         </h1>
 
         <div className="mt-6 max-w-[640px] md:mt-8">
-          {introDone ? (
+          {staticCopy ? (
+            <p className="text-[19px] leading-[1.45] font-medium tracking-[-0.015em] text-balance text-ink md:text-[24px]">{INTRO}</p>
+          ) : introDone ? (
             <TextGenerateEffect words={INTRO} className={INTRO_EFFECT_CLASS} />
           ) : (
-            // same text, invisible, holding the exact space until the effect mounts (no layout shift)
-            <p aria-hidden className="invisible text-[19px] leading-[1.45] font-medium tracking-[-0.015em] text-balance md:text-[24px]">
+            // same text, invisible, holding the exact space until the effect mounts (no layout shift);
+            // shown by the CSS safety net if the JS is late
+            <p aria-hidden data-hero-fallback className="invisible text-[19px] leading-[1.45] font-medium tracking-[-0.015em] text-balance text-ink md:text-[24px]">
               {INTRO}
             </p>
           )}

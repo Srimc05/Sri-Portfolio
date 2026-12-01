@@ -1,12 +1,9 @@
-"use client";
-
-import { useRef } from "react";
-import { gsap, useGSAP, prefersReducedMotion } from "@/lib/gsap";
 import { site } from "@/lib/site";
 import { guarantees } from "@/content/proof";
 import { RevealText } from "@/components/ui/reveal-text";
 import { Terminal } from "@/components/ui/terminal";
 import { ToolOrbit } from "@/components/proof/ToolOrbit";
+import { ScrollStagger } from "@/components/ui/scroll-stagger";
 
 // Module-level so the Terminal gets stable props (its effects depend on `outputs`).
 const GUARANTEE_COMMANDS = guarantees.map((g) => g.command);
@@ -17,26 +14,9 @@ const GUARANTEE_OUTPUTS: Record<number, string[]> = Object.fromEntries(guarantee
  * depends on invented numbers or quotes.
  */
 export function Proof() {
-  const root = useRef<HTMLElement>(null);
-
-  useGSAP(
-    () => {
-      if (prefersReducedMotion()) return;
-      gsap.from(gsap.utils.toArray<HTMLElement>("[data-proof-block]"), {
-        autoAlpha: 0,
-        y: 48,
-        duration: 0.9,
-        stagger: 0.1,
-        ease: "power3.out",
-        clearProps: "transform,opacity,visibility",
-        scrollTrigger: { trigger: root.current, start: "top 75%", once: true },
-      });
-    },
-    { scope: root },
-  );
 
   return (
-    <section ref={root} id="proof" aria-labelledby="proof-title" className="relative scroll-mt-24 dots-t">
+    <ScrollStagger as="section" item="[data-proof-block]" start="top 75%" stagger={0.1} id="proof" aria-labelledby="proof-title" className="relative scroll-mt-24 dots-t">
       <div className="px-4 pt-20 pb-24 sm:px-8 md:px-10 md:pt-28 md:pb-32">
         <div className="mx-auto max-w-[1384px]">
           <div className="text-center">
@@ -95,6 +75,6 @@ export function Proof() {
           </div>
         </div>
       </div>
-    </section>
+    </ScrollStagger>
   );
 }

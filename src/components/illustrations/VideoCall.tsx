@@ -12,7 +12,6 @@ import {
 import { GripHorizontal, Mic, MicOff, PhoneOff, Video, VideoOff } from "lucide-react";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
-import { Avatar } from "@/components/brand/Avatar";
 
 /**
  * VideoCall: illustration for Services card 4, "Consultation and Strategy".
@@ -27,11 +26,11 @@ import { Avatar } from "@/components/brand/Avatar";
  * Turns and timer only advance on screen. Reduced motion: static, no blinking.
  */
 
-type Speaker = "alex" | "sri";
+type Speaker = "tyler" | "sri";
 const LINES: { who: Speaker; text: string }[] = [
-  { who: "alex", text: "Our signups dip right after the hero." },
+  { who: "tyler", text: "Our signups dip right after the hero." },
   { who: "sri", text: "Let's lead with the outcome and move proof up." },
-  { who: "alex", text: "Love that. Can we test two headlines?" },
+  { who: "tyler", text: "Love that. Can we test two headlines?" },
   { who: "sri", text: "Yes, I'll have an A/B test live by Friday." },
 ];
 
@@ -129,7 +128,7 @@ export function VideoCall({ className }: { className?: string }) {
       <div
         className={cn(
           "@container absolute top-[2%] right-[5%] bottom-[10%] left-[5%] overflow-hidden rounded-[18px] bg-neutral-200 shadow-card ring-1 transition-shadow duration-500",
-          speaking === "alex" && !reduce ? "ring-emerald-400/90 shadow-[0_0_0_3px_rgb(52_211_153_/_0.35),var(--shadow-card)]" : "ring-black/[0.06]",
+          speaking === "tyler" && !reduce ? "ring-emerald-400/90 shadow-[0_0_0_3px_rgb(52_211_153_/_0.35),var(--shadow-card)]" : "ring-black/[0.06]",
         )}
       >
         <ClientPortrait />
@@ -148,8 +147,8 @@ export function VideoCall({ className }: { className?: string }) {
 
         {/* name tag + waveform */}
         <span className="absolute bottom-[58px] left-3 flex items-center gap-1.5 rounded-full bg-black/40 py-1 pr-2.5 pl-1.5 text-[11px] font-medium text-white backdrop-blur">
-          <Waveform active={speaking === "alex" && !reduce} color="#34d399" />
-          Alex · Client
+          <Waveform active={speaking === "tyler" && !reduce} color="#34d399" />
+          Tyler Durden · Client
         </span>
 
         {/* caption */}
@@ -163,7 +162,7 @@ export function VideoCall({ className }: { className?: string }) {
               transition={{ duration: 0.25 }}
               className="hidden max-w-[85%] rounded-[10px] bg-black/55 px-2.5 py-1.5 text-center text-[11.5px] leading-snug text-white backdrop-blur @sm:block"
             >
-              <span className="font-semibold">{current.who === "alex" ? "Alex" : site.persona}: </span>
+              <span className="font-semibold">{current.who === "tyler" ? "Tyler Durden" : site.persona}: </span>
               {current.text}
             </motion.p>
           </AnimatePresence>
@@ -203,7 +202,7 @@ export function VideoCall({ className }: { className?: string }) {
       >
         <div className={cn("absolute inset-0 rounded-[14px] ring-[3px] ring-inset transition-colors duration-300", speaking === "sri" && !reduce ? "ring-brand-2" : "ring-transparent")} />
         {camOn ? (
-          <Avatar className="size-full" />
+          <SelfPortrait />
         ) : (
           <div className="grid size-full place-items-center bg-neutral-800">
             <span className="grid size-10 place-items-center rounded-full bg-brand text-[15px] font-semibold text-white">{site.persona[0]}</span>
@@ -330,6 +329,53 @@ function ClientPortrait() {
       <rect x="248" y="122" width="18" height="36" rx="8" fill="#2f2f35" />
       <path d="M144 158c0 22 14 34 34 36" fill="none" stroke="#2f2f35" strokeWidth="3" strokeLinecap="round" />
       <circle cx="180" cy="194" r="4" fill="#2f2f35" />
+    </svg>
+  );
+}
+
+/**
+ * Sri's self-view: the brand line-art avatar (unchanged, it is the identity) placed in a lit room
+ * drawn in the same flat style as the client's tile (wall light, shelf, plant, a violet screen
+ * glow), framed head-and-shoulders like him, so the two read as the same call.
+ */
+function SelfPortrait() {
+  return (
+    <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full" aria-hidden>
+      <defs>
+        <linearGradient id="vc-self-wall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#eef0f7" />
+          <stop offset="1" stopColor="#dcdfeb" />
+        </linearGradient>
+        <radialGradient id="vc-self-glow" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor="#7a3cff" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#7a3cff" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="400" height="300" fill="url(#vc-self-wall)" />
+      {/* window light */}
+      <rect x="18" y="26" width="92" height="120" rx="6" fill="#ffffff" opacity="0.75" />
+      <path d="M64 26v120M18 86h92" stroke="#dcdfeb" strokeWidth="4" />
+      {/* screen glow from the desk */}
+      <circle cx="330" cy="250" r="120" fill="url(#vc-self-glow)" />
+      {/* shelf: books + plant */}
+      <rect x="282" y="78" width="100" height="5" rx="2" fill="#c3c7d6" />
+      <rect x="292" y="48" width="10" height="30" rx="2" fill="#5b14ff" opacity="0.85" />
+      <rect x="304" y="54" width="9" height="24" rx="2" fill="#18181b" opacity="0.8" />
+      <rect x="315" y="50" width="8" height="28" rx="2" fill="#9aa3bd" />
+      <rect x="346" y="58" width="16" height="20" rx="3" fill="#c9a27a" />
+      <path d="M354 58c-10-12-4-24 0-26 4 2 10 14 0 26z" fill="#7fae7a" />
+      {/* the brand avatar, scaled up into the frame (its own white backdrop left out) */}
+      <g transform="translate(33.6 -12) scale(5.2)">
+        <path d="M12 64c1.5-12 9-19 20-19s18.5 7 20 19z" fill="#111" />
+        <path d="M27 45h10l-2.5 8h-5z" fill="#fff" />
+        <path d="M30 53l2 6 2-6" stroke="#fff" strokeWidth="1.5" fill="none" />
+        <circle cx="32" cy="28" r="11.5" fill="#fff" stroke="#111" strokeWidth="2.4" />
+        <path d="M19.5 27c-.5-11 6-16.5 13.5-16.5 8.5 0 13 6.5 12.5 13-4.5-3.5-10-4.5-15-3.2-4.5 1.2-7.5 3.6-11 6.7z" fill="#111" />
+        <rect x="23.5" y="26" width="7.5" height="4.6" rx="1.6" fill="#111" />
+        <rect x="33" y="26" width="7.5" height="4.6" rx="1.6" fill="#111" />
+        <path d="M31 28h2" stroke="#111" strokeWidth="1.5" />
+        <path d="M28.5 35.2c2.3 1.6 4.7 1.6 7 0" stroke="#111" strokeWidth="1.7" fill="none" strokeLinecap="round" />
+      </g>
     </svg>
   );
 }

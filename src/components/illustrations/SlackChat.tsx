@@ -2,10 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Check, Hash, Link2, Loader2, SendHorizontal } from "lucide-react";
+import { Check, CircleCheck, Hash, Loader2, SendHorizontal } from "lucide-react";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
-import { Avatar } from "@/components/brand/Avatar";
+import { Avatar as BrandAvatar } from "@/components/brand/Avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 
 /**
  * SlackChat: illustration for Process step 2, "Development".
@@ -13,15 +18,17 @@ import { Avatar } from "@/components/brand/Avatar";
  * A Slack-style #daily-updates channel that plays a short scripted exchange:
  * client asks for a motion tweak → Sri replies with a Vercel preview (Building… → Ready)
  * → client approves ("Ship it.") with a 🚀 reaction → deploy bot confirms production.
- * Every message is preceded by a typing indicator; bubbles spring in; the log auto-scrolls.
+ * Every message is preceded by a typing indicator; messages fade in; the log auto-scrolls.
+ * The inside is built from shadcn/ui parts (Avatar, Badge, Card, Input, Separator), laid out as a
+ * plain Slack thread: avatar, name and time, then the text. No chat bubbles.
  *
- * Interactive: visitors can type in the composer. Their bubble appears and Sri "types"
+ * Interactive: visitors can type in the composer. Their message appears and Sri "types"
  * a short reply. Once someone has typed, the script stops looping so their thread stays.
  *
  * Runs only while on screen. Reduced motion: the whole thread renders instantly.
  */
 
-type Who = "alex" | "sri" | "you" | "bot";
+type Who = "tyler" | "sri" | "you" | "bot";
 type Msg = {
   id: string;
   who: Who;
@@ -31,11 +38,11 @@ type Msg = {
   reactions?: string[];
 };
 
-const PEOPLE: Record<Who, { name: string; side: "left" | "right" }> = {
-  alex: { name: "Alex", side: "left" },
-  you: { name: "You", side: "left" },
-  sri: { name: site.persona, side: "right" },
-  bot: { name: "Vercel", side: "left" },
+const PEOPLE: Record<Who, { name: string }> = {
+  tyler: { name: "Tyler Durden" },
+  you: { name: "You" },
+  sri: { name: site.persona },
+  bot: { name: "Vercel" },
 };
 
 type Step =
@@ -46,10 +53,10 @@ type Step =
 
 const SCRIPT: Step[] = [
   { kind: "wait", ms: 500 },
-  { kind: "typing", who: "alex", ms: 1100 },
+  { kind: "typing", who: "tyler", ms: 1100 },
   {
     kind: "msg",
-    msg: { id: "m1", who: "alex", time: "9:41 AM", text: "Morning, can we bump the hero motion slightly? Feels a touch fast on mobile." },
+    msg: { id: "m1", who: "tyler", time: "9:41 AM", text: "Morning, can we bump the hero motion slightly? Feels a touch fast on mobile." },
   },
   { kind: "wait", ms: 700 },
   { kind: "typing", who: "sri", ms: 1600 },
@@ -66,15 +73,15 @@ const SCRIPT: Step[] = [
   { kind: "wait", ms: 1700 },
   { kind: "patch", id: "m2", patch: { preview: "ready" } },
   { kind: "wait", ms: 900 },
-  { kind: "typing", who: "alex", ms: 1200 },
-  { kind: "msg", msg: { id: "m3", who: "alex", time: "9:46 AM", text: "Perfect, this is exactly the cadence we wanted. Ship it." } },
+  { kind: "typing", who: "tyler", ms: 1200 },
+  { kind: "msg", msg: { id: "m3", who: "tyler", time: "9:46 AM", text: "Perfect, this is exactly the cadence we wanted. Ship it." } },
   { kind: "wait", ms: 450 },
   { kind: "patch", id: "m2", patch: { reactions: ["🚀"] } },
   { kind: "wait", ms: 1100 },
   { kind: "msg", msg: { id: "m4", who: "bot", time: "9:47 AM", text: "hero-spring-v3 deployed to production" } },
 ];
 
-/** Short canned replies so the composer feels alive (wired to the real assistant in Step 8). */
+/** Short canned replies so the composer feels alive. */
 function replyTo(text: string): string {
   const t = text.toLowerCase();
   if (/(price|cost|how much|budget|quote|\$)/.test(t))
@@ -117,7 +124,7 @@ export function SlackChat({ className }: { className?: string }) {
   }, [messages, typing, reduce]);
 
   /**
-   * Each replay gets its own id prefix ("r2:m1"). When the thread is cleared, the old bubbles
+   * Each replay gets its own id prefix ("r2:m1"). When the thread is cleared, the old rows
    * are still mid exit-animation inside AnimatePresence (and stay there longer when the tab is in
    * the background), so reusing plain "m1" would briefly put two children with the same key.
    */
@@ -198,26 +205,23 @@ export function SlackChat({ className }: { className?: string }) {
   return (
     <div
       ref={root}
-      className={cn(
-        "flex size-full flex-col overflow-hidden rounded-[20px] bg-white shadow-card ring-1 ring-black/[0.04]",
-        className,
-      )}
+      className={cn("flex size-full flex-col overflow-hidden rounded-[20px] bg-white shadow-card ring-1 ring-black/[0.04]", className)}
     >
       {/* ---------- header ---------- */}
-      <header className="flex items-center gap-2.5 border-b border-neutral-100 px-4 py-3 md:px-5">
-        <p className="flex items-center gap-0.5 text-[16px] font-semibold tracking-[-0.01em] text-ink md:text-[17px]">
-          <Hash className="size-4 text-subtle" strokeWidth={2.4} />
+      <header className="flex items-center gap-2 px-4 py-3 md:px-5">
+        <p className="flex items-center gap-0.5 text-[15px] font-semibold tracking-[-0.01em] text-foreground md:text-base">
+          <Hash className="size-4 text-muted-foreground" strokeWidth={2.4} />
           daily-updates
         </p>
-        <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[12px] font-medium text-muted">Shared channel</span>
-        <span className="ml-auto flex items-center gap-1.5 text-[13px] font-medium text-muted">
-          <span className="relative flex size-2">
-            <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/70" />
-            <span className="relative size-2 rounded-full bg-emerald-500" />
-          </span>
+        <Badge variant="outline" className="font-normal text-muted-foreground">
+          Shared channel
+        </Badge>
+        <span className="ml-auto flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+          <span className="size-1.5 rounded-full bg-emerald-500" />
           Live
         </span>
       </header>
+      <Separator />
 
       {/* ---------- messages ---------- */}
       <ol
@@ -225,9 +229,13 @@ export function SlackChat({ className }: { className?: string }) {
         aria-live="polite"
         aria-label="#daily-updates conversation"
         data-lenis-prevent
-        className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain bg-neutral-50/70 px-3 py-4 [scrollbar-width:thin] md:px-4"
+        className="flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-width:thin] md:px-5"
       >
-        <li className="self-center rounded-full bg-neutral-200/70 px-3.5 py-1 text-[12px] font-medium text-neutral-600">Today</li>
+        <li className="flex items-center gap-3" aria-hidden>
+          <Separator className="flex-1" />
+          <span className="text-xs font-medium text-muted-foreground">Today</span>
+          <Separator className="flex-1" />
+        </li>
 
         <AnimatePresence initial={false}>
           {messages.map((m) => (
@@ -238,26 +246,29 @@ export function SlackChat({ className }: { className?: string }) {
       </ol>
 
       {/* ---------- composer ---------- */}
-      <form onSubmit={send} className="border-t border-neutral-100 p-2.5 md:p-3">
-        <label className="flex items-center gap-2 rounded-[12px] border border-neutral-200 bg-white py-1.5 pr-1.5 pl-3 transition-[border-color,box-shadow] focus-within:border-brand/50 focus-within:shadow-[0_0_0_3px_rgb(91_20_255_/_0.12)]">
-          <span className="sr-only">Message #daily-updates</span>
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            maxLength={200}
-            placeholder="Message #daily-updates"
-            className="min-w-0 flex-1 bg-transparent py-1 text-[14px] text-ink outline-none placeholder:text-subtle md:text-[15px]"
-            autoComplete="off"
-          />
-          <button
-            type="submit"
-            disabled={!draft.trim()}
-            aria-label="Send message"
-            className="grid size-8 place-items-center rounded-[9px] bg-brand text-white transition-colors duration-200 hover:bg-brand-600 disabled:bg-neutral-200 disabled:text-neutral-400"
-          >
-            <SendHorizontal className="size-4" />
-          </button>
+      <Separator />
+      <form onSubmit={send} className="flex items-center gap-2 p-3">
+        <label className="sr-only" htmlFor="slack-composer">
+          Message #daily-updates
         </label>
+        <Input
+          id="slack-composer"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          maxLength={200}
+          placeholder="Message #daily-updates"
+          autoComplete="off"
+          className="h-9 bg-white"
+        />
+        {/* shadcn Button styling (default variant, icon size) */}
+        <button
+          type="submit"
+          disabled={!draft.trim()}
+          aria-label="Send message"
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
+        >
+          <SendHorizontal className="size-4" />
+        </button>
       </form>
     </div>
   );
@@ -265,70 +276,53 @@ export function SlackChat({ className }: { className?: string }) {
 
 /* ================= rows ================= */
 
-const bubbleIn = {
-  initial: { opacity: 0, y: 14, scale: 0.96 },
-  animate: { opacity: 1, y: 0, scale: 1 },
-  exit: { opacity: 0, scale: 0.98, transition: { duration: 0.15 } },
-  transition: { type: "spring", stiffness: 300, damping: 24 },
+const rowIn = {
+  initial: { opacity: 0, y: 8 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, transition: { duration: 0.15 } },
+  transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] },
 } as const;
 
 function Message({ msg, reduce }: { msg: Msg; reduce: boolean }) {
   const person = PEOPLE[msg.who];
-  const right = person.side === "right";
-
-  if (msg.who === "bot") {
-    return (
-      <motion.li layout={!reduce} {...(reduce ? {} : bubbleIn)} className="flex items-start gap-2.5">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-black text-white md:size-10">
-          <svg viewBox="0 0 24 24" className="size-3.5" fill="currentColor" aria-hidden>
-            <path d="M12 3l10 18H2z" />
-          </svg>
-        </span>
-        <div className="min-w-0">
-          <Meta name="Vercel" time={msg.time} tag="APP" />
-          <div className="mt-1.5 flex items-center gap-2 rounded-[12px] border border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] text-emerald-900 md:text-[14px]">
-            <span className="grid size-4 place-items-center rounded-full bg-emerald-500 text-white">
-              <Check className="size-3" strokeWidth={3} />
-            </span>
-            <span>
-              <code className="font-mono text-[12px] md:text-[13px]">hero-spring-v3</code> deployed to production
-            </span>
-          </div>
-        </div>
-      </motion.li>
-    );
-  }
-
   return (
-    <motion.li
-      layout={!reduce}
-      {...(reduce ? {} : bubbleIn)}
-      className={cn("flex items-start gap-2.5", right && "flex-row-reverse")}
-    >
+    <motion.li layout={!reduce} {...(reduce ? {} : rowIn)} className="flex items-start gap-3">
       <ChatAvatar who={msg.who} />
-      <div className={cn("flex min-w-0 max-w-[86%] flex-col", right && "items-end")}>
-        <Meta name={person.name} time={msg.time} right={right} />
-        <div
-          className={cn(
-            "mt-1.5 rounded-[18px] px-3.5 py-2.5 text-[14px] leading-[1.55] md:px-4 md:py-3 md:text-[15px]",
-            right
-              ? "rounded-tr-[6px] bg-gradient-to-br from-brand to-brand-2 text-white shadow-[0_10px_24px_-12px_rgb(91_20_255_/_0.6)]"
-              : "rounded-tl-[6px] border border-neutral-200/80 bg-white text-ink shadow-[0_2px_6px_-2px_rgb(0_0_0_/_0.06)]",
+      <div className="min-w-0 flex-1">
+        <p className="flex items-baseline gap-2">
+          <span className="text-sm font-semibold text-foreground">{person.name}</span>
+          {msg.who === "bot" && (
+            <Badge variant="secondary" className="px-1 py-0 text-[10px] leading-4">
+              APP
+            </Badge>
           )}
-        >
-          {msg.text}
-          {msg.preview && <PreviewCard status={msg.preview} />}
-        </div>
+          <span className="text-xs text-muted-foreground">{msg.time}</span>
+        </p>
+
+        {msg.who === "bot" ? (
+          <p className="mt-1 text-sm leading-relaxed text-ink-2">
+            <CircleCheck className="mr-1.5 inline size-4 -translate-y-px align-middle text-emerald-600" aria-hidden />
+            <code className="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs text-foreground">hero-spring-v3</code> deployed to
+            production
+          </p>
+        ) : (
+          <p className="mt-1 text-sm leading-relaxed text-ink-2">{msg.text}</p>
+        )}
+
+        {msg.preview && <PreviewCard status={msg.preview} />}
+
         <AnimatePresence>
           {msg.reactions?.map((r) => (
             <motion.span
               key={r}
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: "spring", stiffness: 500, damping: 15 }}
-              className="-mt-2 mr-3 inline-flex items-center gap-1 rounded-full border border-brand/20 bg-white px-2 py-0.5 text-[12px] font-medium text-brand shadow-sm"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.2 }}
+              className="mt-2 inline-flex"
             >
-              {r} 1
+              <Badge variant="outline" className="rounded-full bg-secondary/60 px-2 font-normal">
+                {r} <span className="text-muted-foreground">1</span>
+              </Badge>
             </motion.span>
           ))}
         </AnimatePresence>
@@ -337,94 +331,79 @@ function Message({ msg, reduce }: { msg: Msg; reduce: boolean }) {
   );
 }
 
+/** The Vercel link preview under Sri's message: a shadcn Card with a status Badge. */
 function PreviewCard({ status }: { status: "building" | "ready" }) {
   return (
-    <span className="mt-2.5 flex items-center gap-3 rounded-[10px] border-l-[3px] border-white/50 bg-white/[0.14] px-3 py-2">
+    <Card className="mt-2 max-w-sm flex-row items-center gap-3 rounded-lg bg-white px-3 py-2.5 shadow-none">
+      <span className="grid size-8 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
+        <svg viewBox="0 0 24 24" className="size-3" fill="currentColor" aria-hidden>
+          <path d="M12 3l10 18H2z" />
+        </svg>
+      </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[10.5px] font-semibold tracking-[0.06em] text-white/70">VERCEL.APP</span>
-        <span className="block truncate text-[13px] font-semibold md:text-[14px]">Preview · hero-spring-v3</span>
+        <CardTitle className="truncate text-sm">Preview · hero-spring-v3</CardTitle>
+        <CardDescription className="mt-1 truncate text-xs">hero-spring-v3.vercel.app</CardDescription>
       </span>
       <AnimatePresence mode="wait" initial={false}>
-        {status === "building" ? (
-          <motion.span
-            key="b"
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            className="flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-medium"
-          >
-            <Loader2 className="size-3 animate-spin" /> Building
-          </motion.span>
-        ) : (
-          <motion.span
-            key="r"
-            initial={{ opacity: 0, y: 4, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ type: "spring", stiffness: 400, damping: 18 }}
-            className="flex items-center gap-1 rounded-full bg-emerald-400/90 px-2 py-0.5 text-[11px] font-semibold text-emerald-950"
-          >
-            <Check className="size-3" strokeWidth={3} /> Ready
-          </motion.span>
-        )}
+        <motion.span key={status} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+          {status === "building" ? (
+            <Badge variant="outline" className="font-normal text-muted-foreground">
+              <Loader2 className="animate-spin" /> Building
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="font-normal">
+              <Check className="text-emerald-600" strokeWidth={3} /> Ready
+            </Badge>
+          )}
+        </motion.span>
       </AnimatePresence>
-      <Link2 className="size-3.5 shrink-0 text-white/70" />
-    </span>
+    </Card>
   );
 }
 
 function TypingRow({ who }: { who: Who }) {
-  const right = PEOPLE[who].side === "right";
   return (
     <motion.li
       layout
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.12 } }}
-      transition={{ type: "spring", stiffness: 300, damping: 26 }}
-      className={cn("flex items-center gap-2.5", right && "flex-row-reverse")}
+      className="flex items-center gap-3"
       aria-label={`${PEOPLE[who].name} is typing`}
     >
       <ChatAvatar who={who} />
-      <span
-        className={cn(
-          "flex items-center gap-1 rounded-[16px] px-3.5 py-3",
-          right ? "rounded-tr-[6px] bg-brand/10" : "rounded-tl-[6px] border border-neutral-200/80 bg-white",
-        )}
-      >
+      <span className="flex items-center gap-1 rounded-full bg-secondary px-3 py-2.5">
         {[0, 1, 2].map((i) => (
-          <span key={i} className={cn("typing-dot size-1.5 rounded-full", right ? "bg-brand" : "bg-neutral-400")} />
+          <span key={i} className="typing-dot size-1.5 rounded-full bg-muted-foreground" />
         ))}
       </span>
     </motion.li>
   );
 }
 
-function Meta({ name, time, right, tag }: { name: string; time: string; right?: boolean; tag?: string }) {
-  return (
-    <p className={cn("flex items-center gap-2 text-[12px] text-subtle md:text-[13px]", right && "flex-row-reverse")}>
-      <span className="font-semibold text-ink">{name}</span>
-      {tag && <span className="rounded bg-neutral-200/80 px-1 text-[10px] font-semibold text-neutral-600">{tag}</span>}
-      <span>{time}</span>
-    </p>
-  );
-}
-
+/** shadcn Avatar for each participant. */
 function ChatAvatar({ who }: { who: Who }) {
   if (who === "sri")
     return (
-      <span className="size-9 shrink-0 overflow-hidden rounded-full bg-white ring-2 ring-brand/40 ring-offset-1 md:size-10">
-        <Avatar className="size-full" />
-      </span>
+      <Avatar className="size-8 border">
+        <AvatarFallback className="bg-white">
+          <BrandAvatar className="size-full" />
+        </AvatarFallback>
+      </Avatar>
     );
-  if (who === "alex")
+  if (who === "bot")
     return (
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-neutral-500 to-neutral-800 text-[14px] font-semibold text-white ring-1 ring-black/5 md:size-10">
-        A
-      </span>
+      <Avatar className="size-8">
+        <AvatarFallback className="bg-primary text-primary-foreground">
+          <svg viewBox="0 0 24 24" className="size-3" fill="currentColor" aria-hidden>
+            <path d="M12 3l10 18H2z" />
+          </svg>
+        </AvatarFallback>
+      </Avatar>
     );
   return (
-    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-neutral-800 text-[12px] font-semibold text-white md:size-10">
-      You
-    </span>
+    <Avatar className="size-8">
+      <AvatarFallback className="bg-secondary text-xs font-medium text-foreground">{who === "tyler" ? "TD" : "You"}</AvatarFallback>
+    </Avatar>
   );
 }

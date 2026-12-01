@@ -93,13 +93,3 @@ export function GlobeAvatars({ className }: { className?: string }) {
     </div>
   );
 }
-
-/** Factual note under the globe card copy (replaces an invented "Trusted by 100+" stack). */
-export function TimeZoneNote() {
-  return (
-    <p className="mt-10 flex max-w-[34ch] items-start gap-2.5 text-[15px] leading-[1.55] text-muted md:mt-14 md:text-[16px]">
-      <span aria-hidden className="mt-[7px] size-2 shrink-0 rounded-full bg-brand" />
-      Remote-first. I work with teams across time zones and keep daily overlap hours that suit you.
-    </p>
-  );
-}
