@@ -95,11 +95,8 @@ export default function ChatPanel({
               >
                 {/* header */}
                 <div className="flex items-center gap-3 border-b border-neutral-100 px-4 py-3.5">
-                  <span className="relative">
-                    <span className="block size-10 overflow-hidden rounded-full bg-white ring-2 ring-brand">
-                      <Avatar className="size-full" />
-                    </span>
-                    <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-emerald-500 ring-2 ring-white" />
+                  <span className="block size-10 shrink-0 overflow-hidden rounded-full">
+                    <Avatar className="size-full" />
                   </span>
                   <div className="min-w-0 flex-1">
                     <Dialog.Title className="text-[16px] font-semibold text-ink">{site.persona}</Dialog.Title>

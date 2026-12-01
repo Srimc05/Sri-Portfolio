@@ -385,8 +385,8 @@ function TypingRow({ who }: { who: Who }) {
 function ChatAvatar({ who }: { who: Who }) {
   if (who === "sri")
     return (
-      <Avatar className="size-8 border">
-        <AvatarFallback className="bg-white">
+      <Avatar className="size-8">
+        <AvatarFallback>
           <BrandAvatar className="size-full" />
         </AvatarFallback>
       </Avatar>

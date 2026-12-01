@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
  * VideoCall: illustration for Services card 4, "Consultation and Strategy".
  *
  * A strategy call: the client (stylised SVG portrait, a stand-in until real art is supplied)
- * fills the main tile; Sri's line-art avatar sits in a picture-in-picture self-view.
+ * fills the main tile; Sri's "S" monogram sits in a picture-in-picture self-view.
  * Speakers take turns: the active one gets a glowing ring + live waveform, and a caption
  * shows the conversation. Header: "Strategy call", running timer, blinking REC.
  *
@@ -334,9 +334,9 @@ function ClientPortrait() {
 }
 
 /**
- * Sri's self-view: the brand line-art avatar (unchanged, it is the identity) placed in a lit room
+ * Sri's self-view: the "S" monogram in a lit room
  * drawn in the same flat style as the client's tile (wall light, shelf, plant, a violet screen
- * glow), framed head-and-shoulders like him, so the two read as the same call.
+ * glow), so the two read as the same call.
  */
 function SelfPortrait() {
   return (
@@ -364,18 +364,11 @@ function SelfPortrait() {
       <rect x="315" y="50" width="8" height="28" rx="2" fill="#9aa3bd" />
       <rect x="346" y="58" width="16" height="20" rx="3" fill="#c9a27a" />
       <path d="M354 58c-10-12-4-24 0-26 4 2 10 14 0 26z" fill="#7fae7a" />
-      {/* the brand avatar, scaled up into the frame (its own white backdrop left out) */}
-      <g transform="translate(33.6 -12) scale(5.2)">
-        <path d="M12 64c1.5-12 9-19 20-19s18.5 7 20 19z" fill="#111" />
-        <path d="M27 45h10l-2.5 8h-5z" fill="#fff" />
-        <path d="M30 53l2 6 2-6" stroke="#fff" strokeWidth="1.5" fill="none" />
-        <circle cx="32" cy="28" r="11.5" fill="#fff" stroke="#111" strokeWidth="2.4" />
-        <path d="M19.5 27c-.5-11 6-16.5 13.5-16.5 8.5 0 13 6.5 12.5 13-4.5-3.5-10-4.5-15-3.2-4.5 1.2-7.5 3.6-11 6.7z" fill="#111" />
-        <rect x="23.5" y="26" width="7.5" height="4.6" rx="1.6" fill="#111" />
-        <rect x="33" y="26" width="7.5" height="4.6" rx="1.6" fill="#111" />
-        <path d="M31 28h2" stroke="#111" strokeWidth="1.5" />
-        <path d="M28.5 35.2c2.3 1.6 4.7 1.6 7 0" stroke="#111" strokeWidth="1.7" fill="none" strokeLinecap="round" />
-      </g>
+      {/* the "S" monogram, centred */}
+      <circle cx="200" cy="150" r="62" fill="#18181b" />
+      <text x="200" y="152" textAnchor="middle" dominantBaseline="central" fill="#fff" fontSize="64" fontWeight="600" style={{ fontFamily: "inherit" }}>
+        S
+      </text>
     </svg>
   );
 }
